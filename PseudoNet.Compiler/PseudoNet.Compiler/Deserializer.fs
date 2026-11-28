@@ -5,9 +5,20 @@ open Ast
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
+/// A name the model may write as a bare string or as an Identifier node ({"kind":"Identifier","name":"x"}):
+/// some models (qwen2.5-coder:14b, Nemotron) do. Anything else is read as before.
+let private nameText (v: JsonElement) : string =
+    match v.ValueKind with
+    | JsonValueKind.Object ->
+        match v.TryGetProperty("kind"), v.TryGetProperty("name") with
+        | (true, k), (true, n) when k.ValueKind = JsonValueKind.String && k.GetString() = "Identifier"
+                                    && n.ValueKind = JsonValueKind.String -> n.GetString()
+        | _ -> v.GetString()
+    | _ -> v.GetString()
+
 let private str (node: JsonElement) (key: string) =
     match node.TryGetProperty(key) with
-    | true, v -> v.GetString() |> Option.ofObj |> Option.defaultValue ""
+    | true, v -> nameText v |> Option.ofObj |> Option.defaultValue ""
     | _ -> ""
 
 let private arr (node: JsonElement) (key: string) =
@@ -251,7 +262,7 @@ and parseStmt (node: JsonElement) : StmtNode =
     | "MethodCall" ->
         let target =
             match node.TryGetProperty("target") with
-            | true, v when v.ValueKind <> JsonValueKind.Null -> Some (v.GetString())
+            | true, v when v.ValueKind <> JsonValueKind.Null -> Some (nameText v)
             | _ -> None
         let method_ = str node "method"
         let args    = arr node "args" |> List.map parseExpr
@@ -263,7 +274,7 @@ and parseStmt (node: JsonElement) : StmtNode =
 
     | "FunctionDecl" ->
         let name    = str node "name"
-        let params_ = arr node "params" |> List.map (fun p -> p.GetString())
+        let params_ = arr node "params" |> List.map nameText
         let body    = arr node "body" |> List.map parseStmt
         FunctionDecl (name, params_, body)
 
@@ -300,7 +311,7 @@ and parseStmt (node: JsonElement) : StmtNode =
     | "PseudrawClear" ->
         let target =
             match node.TryGetProperty("target") with
-            | true, v when v.ValueKind <> JsonValueKind.Null -> Some (v.GetString())
+            | true, v when v.ValueKind <> JsonValueKind.Null -> Some (nameText v)
             | _ -> None
         PseudrawClear target
 
