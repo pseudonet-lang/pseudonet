@@ -6,7 +6,7 @@ Pseudo.NET compile du pseudocode *libre* en C# grâce à un modèle de langage *
 Aucune syntaxe n'est imposée : écrivez en français, anglais, espagnol, chinois… avec des accolades, avec de la
 seule indentation, ou en phrases. Pas de compte, pas de clé d'API, rien ne quitte votre machine.
 
-> **À noter :** l'extension ne contient pas le modèle de langage qui lit votre pseudocode. Elle a besoin d'[Ollama](https://ollama.com) et d'un modèle d'environ 5 Go installés sur votre ordinateur. Les exemples prêts à lancer fonctionnent sans.
+> **À noter :** l'extension ne contient pas le modèle de langage qui lit votre pseudocode. Elle a besoin d'[Ollama](https://ollama.com) et d'un modèle d'environ 5 Go installés sur votre ordinateur, ou, au choix, d'une clé gratuite [OpenRouter](https://openrouter.ai) ([voir comment](#facultatif--un-modèle-distant-à-la-place-dollama) ; votre pseudocode est alors envoyé à ce service). Les exemples prêts à lancer fonctionnent sans l'un ni l'autre.
 
 [English](README.md) · [Galerie d'exemples](https://pseudonet-lang.github.io/gallery/) · [Marketplace](https://marketplace.visualstudio.com/items?itemName=pseudonet-lang.pseudonet) · [Site](https://pseudonet-lang.github.io/fr/) · [Soutenir le projet](#soutenir)
 
@@ -62,7 +62,7 @@ sa liberté, et le C# généré est un vrai programme que l'élève peut ensuite
 ## Installation
 
 1. Installez **Visual Studio 2026** (Community suffit). Visual Studio 2022 est visé mais pas encore testé.
-2. Installez **[Ollama](https://ollama.com)** puis téléchargez le modèle une fois (environ 5 Go) :
+2. Installez **[Ollama](https://ollama.com)** puis téléchargez le modèle une fois (environ 5 Go), ou utilisez plutôt un modèle distant gratuit ([voir plus bas](#facultatif--un-modèle-distant-à-la-place-dollama)) :
    ```bash
    ollama pull qwen2.5-coder:7b
    ```
@@ -96,27 +96,57 @@ Noms courts : `pseudocode`, `pseudrawcode` (Windows), et les exemples `pseudo-sn
 
 ## Facultatif : un modèle distant à la place d'Ollama
 
-Par défaut, rien ne quitte votre ordinateur. Si vous préférez ne pas installer Ollama (pour essayer le langage, par
-exemple avec un abonnement d'API que vous avez déjà), le compilateur peut interroger un modèle distant.
+Par défaut, rien ne quitte votre ordinateur. Si vous préférez ne pas installer Ollama et son modèle de 5 Go (pour
+essayer le langage, par exemple), le compilateur peut interroger un modèle distant, y compris gratuit.
 
 > **Votre pseudocode est alors envoyé à ce service.** Tout le contenu du fichier `.pseudo` quitte votre ordinateur et
-> relève des conditions du fournisseur. Si ce sont des élèves qui écrivent les programmes, décidez si c'est acceptable
-> pour eux avant d'activer cette option. Le compilateur affiche un avertissement (`PSEUDO008`) qui nomme la destination
-> chaque fois qu'il envoie réellement quelque chose ; une réponse déjà en cache n'est pas renvoyée.
+> relève des conditions du fournisseur ; avec OpenRouter, il part chez OpenRouter et chez le fournisseur du modèle.
+> Si ce sont des élèves qui écrivent les programmes, décidez si c'est acceptable pour eux avant d'activer cette
+> option. Le compilateur affiche un avertissement (`PSEUDO008`) qui nomme la destination chaque fois qu'il envoie
+> réellement quelque chose ; une réponse déjà en cache n'est pas renvoyée.
 
-Définissez ces variables d'environnement, puis redémarrez Visual Studio pour qu'il les voie :
+### Gratuit, en une dizaine de minutes : OpenRouter
+
+1. Créez un compte sur [openrouter.ai](https://openrouter.ai), puis **Keys > Create Key**. Copiez la clé (elle
+   commence par `sk-or-`) : elle ne s'affiche qu'une fois.
+2. Dans un terminal Windows, tapez ces quatre commandes (collez votre clé dans la dernière) :
+   ```
+   setx PSEUDONET_PROVIDER openai
+   setx PSEUDONET_API_URL https://openrouter.ai/api/v1
+   setx PSEUDONET_MODEL nvidia/nemotron-3.5-lightning:free
+   setx PSEUDONET_API_KEY "sk-or-votre-cle"
+   ```
+3. Redémarrez Visual Studio (ou ouvrez un nouveau terminal si vous utilisez `dotnet run`) pour qu'il voie les
+   variables.
+4. Créez un projet PseudoCode, écrivez votre programme, compilez. Un programme nouveau prend environ 20 à 60
+   secondes ; un programme inchangé est instantané.
+
+Ce que nous avons mesuré avec `nvidia/nemotron-3.5-lightning:free` (29 novembre 2026, une exécution par programme) :
+le [test de fidélité](docs/examples/faithfulness) **8 sur 8** (chaque programme volontairement faux reste faux ; le
+modèle local par défaut obtient 7 sur 8) et les [programmes de style AP CSP](docs/examples/ap-csp-style) **7 sur 10**
+(modèle local par défaut : 5 sur 10).
+
+Limites de la voie gratuite :
+- Les modèles gratuits ont un nombre de requêtes limité par jour et peuvent être saturés aux heures chargées :
+  réessayez plus tard, ou choisissez un autre modèle dont le nom finit par `:free` sur
+  [openrouter.ai/models](https://openrouter.ai/models). Les modèles gratuits Gemma de Google ont été saturés à chaque
+  essai pendant deux jours de test.
+- La liste des modèles gratuits change ; celui indiqué ci-dessus peut disparaître.
+- `setx` enregistre la clé dans les variables d'environnement de votre utilisateur Windows. Révoquez-la dans
+  OpenRouter quand vous n'en avez plus besoin.
+
+### Tous les réglages
 
 | Variable | Rôle |
 |---|---|
-| `PSEUDONET_PROVIDER` | `anthropic` (API Claude) ou `openai` (OpenAI, ou toute API compatible OpenAI). Absente = Ollama. |
+| `PSEUDONET_PROVIDER` | `anthropic` (API Claude) ou `openai` (OpenAI, ou toute API compatible OpenAI comme OpenRouter). Absente = Ollama. |
 | `PSEUDONET_API_KEY` | votre clé d'API (ou `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`). Lue dans l'environnement uniquement, jamais écrite nulle part. |
 | `PSEUDONET_MODEL` | le nom du modèle. Par défaut `claude-haiku-5-5` avec `anthropic` ; obligatoire avec `openai`. |
-| `PSEUDONET_API_URL` | URL de base facultative ; pour un service compatible OpenAI, jusqu'à `/v1` (ex. `https://api.groq.com/openai/v1`). |
+| `PSEUDONET_API_URL` | URL de base facultative ; pour un service compatible OpenAI, jusqu'à `/v1` (ex. `https://openrouter.ai/api/v1`). |
 
-Chaque appel est facturé par le fournisseur. `PseudoNet.Compiler --check-ollama` vérifie la configuration sans rien
-envoyer. Les réponses sont mises en cache séparément par fournisseur et par modèle. Nous avons mesuré la qualité du
-modèle local par défaut (`qwen2.5-coder:7b`) et de quelques autres modèles Ollama, mais **pas encore celle des modèles
-distants**.
+Avec une clé payante (Claude, OpenAI...), chaque appel est facturé par le fournisseur. `PseudoNet.Compiler
+--check-ollama` vérifie la configuration sans rien envoyer. Les réponses sont mises en cache séparément par fournisseur
+et par modèle. Parmi les modèles distants, seul `nvidia/nemotron-3.5-lightning:free` a été mesuré pour l'instant.
 
 ## Limites assumées
 

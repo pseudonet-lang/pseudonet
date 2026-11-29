@@ -6,7 +6,7 @@ Pseudo.NET compiles *free-form* pseudocode to C# using a **local** language mode
 There is no imposed syntax: write in English, French, Spanish, Chinese… with braces, with indentation only, or just
 sentences. No account, no API key, nothing leaves your machine.
 
-> **Note:** the extension does not include the language model that reads your pseudocode. It needs [Ollama](https://ollama.com) and a model of about 5 GB installed on your computer. The ready-made samples run without them.
+> **Note:** the extension does not include the language model that reads your pseudocode. It needs [Ollama](https://ollama.com) and a model of about 5 GB installed on your computer, or, optionally, a free [OpenRouter](https://openrouter.ai) key instead ([see how](#optional-a-remote-model-instead-of-ollama); your pseudocode is then sent to that service). The ready-made samples run without either.
 
 [Français](README.fr.md) · [Samples gallery](https://pseudonet-lang.github.io/gallery/) · [Marketplace](https://marketplace.visualstudio.com/items?itemName=pseudonet-lang.pseudonet) · [Website](https://pseudonet-lang.github.io/) · [Support the project](#support)
 
@@ -62,7 +62,7 @@ generated C# is a real program the learner can open and read afterwards.
 ## Install
 
 1. Install **Visual Studio 2026** (Community is fine). Visual Studio 2022 is intended to work but is not tested yet.
-2. Install **[Ollama](https://ollama.com)** and pull the model once (about 5 GB):
+2. Install **[Ollama](https://ollama.com)** and pull the model once (about 5 GB), or use a free remote model instead ([see below](#optional-a-remote-model-instead-of-ollama)):
    ```bash
    ollama pull qwen2.5-coder:7b
    ```
@@ -100,26 +100,54 @@ Short names: `pseudocode`, `pseudrawcode` (Windows), and the samples `pseudo-sna
 
 ## Optional: a remote model instead of Ollama
 
-By default nothing leaves your computer. If you would rather not install Ollama (to try the language, for instance
-with an API subscription you already have), the compiler can ask a remote model instead.
+By default nothing leaves your computer. If you would rather not install Ollama and its 5 GB model (to try the
+language, for instance), the compiler can ask a remote model instead, including a free one.
 
 > **Your pseudocode is then sent to that service.** Everything in the `.pseudo` file leaves your computer, and is
-> subject to the provider's own terms. If students write the programs, decide whether that is acceptable for
-> them before turning this on. The compiler prints a warning (`PSEUDO008`) naming the destination each time it
-> actually sends something; answers already in the cache are not sent again.
+> subject to the provider's own terms; with OpenRouter, it goes to OpenRouter and to the provider of the model. If
+> students write the programs, decide whether that is acceptable for them before turning this on. The compiler
+> prints a warning (`PSEUDO008`) naming the destination each time it actually sends something; answers already in
+> the cache are not sent again.
 
-Set these environment variables, then restart Visual Studio so it sees them:
+### Free, in about ten minutes: OpenRouter
+
+1. Create an account on [openrouter.ai](https://openrouter.ai), then **Keys > Create Key**. Copy the key (it starts
+   with `sk-or-`); it is shown only once.
+2. In a Windows terminal, run these four commands (paste your key in the last one):
+   ```
+   setx PSEUDONET_PROVIDER openai
+   setx PSEUDONET_API_URL https://openrouter.ai/api/v1
+   setx PSEUDONET_MODEL nvidia/nemotron-3.5-lightning:free
+   setx PSEUDONET_API_KEY "sk-or-your-key"
+   ```
+3. Restart Visual Studio (or open a new terminal if you use `dotnet run`) so it sees the variables.
+4. Create a PseudoCode project, write your program, build. A new program takes about 20 to 60 seconds; an unchanged
+   one is instant.
+
+What we measured with `nvidia/nemotron-3.5-lightning:free` (29 November 2026, one run each): the
+[fidelity test](docs/examples/faithfulness) **8 of 8** (every deliberately wrong program stays wrong; the local
+default model gets 7 of 8) and the [AP CSP-style programs](docs/examples/ap-csp-style) **7 of 10** (local default:
+5 of 10).
+
+Limits of the free route:
+- Free models have a daily request limit and can be saturated at busy times: then retry later, or pick another
+  model whose name ends in `:free` on [openrouter.ai/models](https://openrouter.ai/models). Google's free Gemma
+  models were rate-limited on every attempt over two days of testing.
+- The list of free models changes; the one above may disappear.
+- `setx` stores the key in your Windows user environment. Revoke it in OpenRouter when you no longer need it.
+
+### All the settings
 
 | Variable | Meaning |
 |---|---|
-| `PSEUDONET_PROVIDER` | `anthropic` (Claude API) or `openai` (OpenAI, or any OpenAI-compatible API). Unset = Ollama. |
+| `PSEUDONET_PROVIDER` | `anthropic` (Claude API) or `openai` (OpenAI, or any OpenAI-compatible API such as OpenRouter). Unset = Ollama. |
 | `PSEUDONET_API_KEY` | your API key (or `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`). Only read from the environment, never written anywhere. |
 | `PSEUDONET_MODEL` | the model name. Default `claude-haiku-5-5` with `anthropic`; required with `openai`. |
-| `PSEUDONET_API_URL` | optional base URL; for an OpenAI-compatible service, up to `/v1` (e.g. `https://api.groq.com/openai/v1`). |
+| `PSEUDONET_API_URL` | optional base URL; for an OpenAI-compatible service, up to `/v1` (e.g. `https://openrouter.ai/api/v1`). |
 
-You pay the provider for each call. `PseudoNet.Compiler --check-ollama` checks the configuration without sending
-anything. Answers are cached separately per provider and model. We have measured the quality of the default local
-model (`qwen2.5-coder:7b`) and of a few other Ollama models, but **not yet of the remote ones**.
+With a paid key (Claude, OpenAI...), each call is billed by the provider. `PseudoNet.Compiler --check-ollama` checks
+the configuration without sending anything. Answers are cached separately per provider and model. Among remote
+models, only `nvidia/nemotron-3.5-lightning:free` has been measured so far.
 
 ## Repository layout
 
