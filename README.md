@@ -126,7 +126,7 @@ language, for instance), the compiler can ask a remote model instead, including 
 
 What we measured with `nvidia/nemotron-3.5-lightning:free` (29 November 2026, one run each): the
 [fidelity test](docs/examples/faithfulness) **8 of 8** (every deliberately wrong program stays wrong; the local
-default model gets 7 of 8) and the [AP CSP-style programs](docs/examples/ap-csp-style) **7 of 10** (local default:
+default model gets 7 of 8) and the [AP CSP-style programs](docs/examples/ap-csp-style) **6 of 10** (local default:
 5 of 10).
 
 Limits of the free route:

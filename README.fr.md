@@ -123,7 +123,7 @@ essayer le langage, par exemple), le compilateur peut interroger un modèle dist
 
 Ce que nous avons mesuré avec `nvidia/nemotron-3.5-lightning:free` (29 novembre 2026, une exécution par programme) :
 le [test de fidélité](docs/examples/faithfulness) **8 sur 8** (chaque programme volontairement faux reste faux ; le
-modèle local par défaut obtient 7 sur 8) et les [programmes de style AP CSP](docs/examples/ap-csp-style) **7 sur 10**
+modèle local par défaut obtient 7 sur 8) et les [programmes de style AP CSP](docs/examples/ap-csp-style) **6 sur 10**
 (modèle local par défaut : 5 sur 10).
 
 Limites de la voie gratuite :
